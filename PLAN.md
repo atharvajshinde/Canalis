@@ -1,6 +1,26 @@
-# PLAN: ClaudeQt++
+# PLAN: Canalis
 
 Written 10 Dec 2026. Status: plan only, nothing built.
+
+## Name and lore
+
+**Canalis** is Latin for "channel". It refers to Claude Shannon's information theory: a message crossing a noisy
+*channel* from sender to receiver. The app is that channel, between you and the agent. (It is widely said, though
+not confirmed here, that Claude was named after Shannon.)
+
+- The project is lore-first. In-world names, copy and visuals follow the channel/signal theme (sender, receiver,
+  signal, noise, entropy).
+- **Canalis is not affiliated with Anthropic.** No "Claude" in the product name, and no Anthropic logos, colours,
+  fonts or copied UI. Naming the tools it works with ("works with Claude Code") is fine.
+- Never ship leaked Claude Code source. OpenCode (MIT) is fine to use and read.
+
+## Model names ("Lore names" setting, on by default)
+
+- In-world names come from a data file, `lore/models.json`, mapping real model ID to lore name. Nothing is hardcoded.
+- An unknown model shows its real name until the file gives it a lore name.
+- The real ID is always visible on hover and in Settings. Logs, errors, copied debug info and the actual `--model`
+  flag always use the real ID.
+- Off switch: Settings → "Lore names".
 
 ## Backend choice
 
@@ -15,7 +35,15 @@ claude -p --input-format stream-json --output-format stream-json \
 Every line on stdin and stdout is one JSON message. The official Agent SDKs use the same channel. Protocol
 reference: the open-source Python Agent SDK (`claude-agent-sdk-python`), including control requests
 (`can_use_tool`, `interrupt`, model and permission-mode switches). Verify every message shape against real output
-in milestone 1. Other backends later: OpenCode (`opencode serve`, HTTP + live events) and ACP.
+in milestone 1. Backend order:
+
+1. **Claude Code** (official `claude` CLI). It uses your Claude subscription. As far as we know, Anthropic does not
+   let third-party tools use subscription logins (early 2026).
+2. **OpenCode** (`opencode serve`, HTTP + live events, MIT licence). Other providers and local models. Claude via
+   an API key only.
+3. **ACP** (Agent Client Protocol): one adapter for several CLI agents.
+
+Both main backends sit behind the same `IAgentBackend`, so Canalis is not tied to one company.
 
 Checked on this machine (10 Dec): `claude` 2.1.341, Qt 6.12.1, CMake.
 
@@ -121,7 +149,8 @@ qml/  tests/  tests/fixtures/*.ndjson  packaging/
 - **Session JSONL format is internal:** read-only, cached, recovers from parse errors.
 - **Memory with many sessions:** process pool and idle shutdown.
 - **Long chats:** `ListView` recycling, and re-parse only the streaming tail.
-- **"Claude" is Anthropic's trademark:** rename before any public release.
+- **Trademarks:** keep the no-affiliation rules in "Name and lore". Check Anthropic's brand guidelines before any
+  public release.
 
 ## Open decisions
 
