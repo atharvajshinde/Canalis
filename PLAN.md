@@ -1,0 +1,129 @@
+# PLAN: ClaudeQt++
+
+Written 10 Dec 2026. Status: plan only, nothing built.
+
+## Backend choice
+
+Claude Code is **not** open source. We drive the official CLI through its supported headless mode:
+
+```
+claude -p --input-format stream-json --output-format stream-json \
+       --verbose --include-partial-messages --permission-prompt-tool stdio \
+       [--resume <id>] [--permission-mode …] [--model …]
+```
+
+Every line on stdin and stdout is one JSON message. The official Agent SDKs use the same channel. Protocol
+reference: the open-source Python Agent SDK (`claude-agent-sdk-python`), including control requests
+(`can_use_tool`, `interrupt`, model and permission-mode switches). Verify every message shape against real output
+in milestone 1. Other backends later: OpenCode (`opencode serve`, HTTP + live events) and ACP.
+
+Checked on this machine (10 Dec): `claude` 2.1.341, Qt 6.12.1, CMake.
+
+## Goals and non-goals
+
+- Goals:
+  - a Claude Desktop-style app on Linux: streaming chat, a sidebar of past conversations, projects (working folders)
+  - tool cards with diffs, permission prompts, MCP management, attachments
+  - tray icon, global hotkey, Wayland-first
+- Non-goals:
+  - Windows or macOS
+  - reimplementing the agent loop
+  - calling the Anthropic API directly
+  - handling auth tokens (the app uses the CLI's own login)
+
+## Architecture
+
+```
+QML UI (Sidebar, ChatView, ToolCards, PermissionDialog, Settings)
+        ▲ models (QAbstractListModel), signals
+Core, C++20, no UI: SessionManager, Session, MessageModel, PermissionBroker,
+                    HistoryIndex, Settings, ProjectRegistry, McpConfig
+        ▲ IAgentBackend
+ClaudeCodeBackend (QProcess + NDJSON) | OpenCodeBackend (later) | AcpBackend (later)
+```
+
+- **`IAgentBackend`**
+  - Calls: `start(cwd, resumeId?)`, `send(content)`, `interrupt()`, `respondPermission(id, allow, updatedInput?)`,
+    `setModel()`, `setPermissionMode()`.
+  - Emits normalized events: `TextDelta`, `ThinkingDelta`, `ToolUseStarted`, `ToolResult`, `PermissionRequested`,
+    `TurnFinished{cost, usage, durationMs}`, `Error`.
+- **`ClaudeCodeBackend`**
+  - One `QProcess` per live session.
+  - Tolerant NDJSON parser: unknown types are logged and skipped.
+  - Minimum-version check at startup.
+  - Process pool: max N live sessions, idle shutdown, transparent `--resume`. Memory per process is ~150–300 MB
+    (estimate).
+- **`HistoryIndex`**
+  - Reads `~/.claude/projects/<encoded-cwd>/<uuid>.jsonl`, read-only, and caches titles in SQLite (FTS5 for search).
+  - The JSONL format is internal, so it sits behind one parser with fixture tests.
+
+## UI stack
+
+| Concern | Choice |
+|---|---|
+| UI | Qt Quick / QML, Controls 2, custom style |
+| Markdown | md4c → block model → QML delegates |
+| Code highlighting | KSyntaxHighlighting (KF6, standalone) |
+| Diffs | own unified/side-by-side delegate from Edit/Write tool inputs |
+| HTML/artifact preview | QtWebEngine, optional, loaded lazily |
+| Tray / notifications | QSystemTrayIcon (SNI) + org.freedesktop.Notifications |
+| Global hotkey | XDG portal GlobalShortcuts, KGlobalAccel fallback |
+| Theme | follows `QStyleHints::colorScheme()` |
+
+## Features (Desktop app → here)
+
+- **Sidebar:** conversations grouped by project; search, rename, delete, fork (`--fork-session`).
+- **Composer:**
+  - Enter sends, Shift+Enter adds a newline
+  - images as base64 content blocks
+  - slash-command autocomplete from the `init` message
+  - model and effort pickers
+- **Streaming:** text and collapsible thinking, a Stop button (`interrupt`), a cost/usage footer.
+- **Tool cards:** Bash output, file reads, Edit/Write diffs, web fetches, todo checklist, nested subagent calls.
+- **Permissions:**
+  - Allow once / Always allow / Deny with a reason
+  - a mode switcher (default / acceptEdits / plan / bypass, with a warning for bypass)
+- **MCP:** a page that wraps `claude mcp list/add/remove`.
+- **Settings:** path to `claude`, default model, idle timeout, theme, hotkey.
+
+## Layout
+
+```
+CMakeLists.txt
+src/core/  src/backends/claudecode/  src/markdown/  src/platform/
+qml/  tests/  tests/fixtures/*.ndjson  packaging/
+```
+
+## Milestones
+
+1. **Protocol spike:**
+   - headless C++ console app: spawn `claude`, send a prompt, print normalized events
+   - answer one permission request, interrupt
+   - record fixtures
+2. **MVP chat:** QML window, one session, streaming markdown, Stop button, `FakeBackend` built on the fixtures.
+3. **Tools and permissions:** tool cards, diff view, permission broker, mode switcher.
+4. **History and projects:** `HistoryIndex`, sidebar, resume, process pool.
+5. **Desktop polish:** attachments, slash commands, model picker, tray, hotkey, notifications, dark mode.
+6. **MCP and settings pages.**
+7. **Optional:** WebEngine preview; OpenCode or ACP backend.
+8. **Packaging:** AUR PKGBUILD first. Flatpak later (it needs host `claude` and arbitrary folder access).
+
+## Token estimate (rough, not measured)
+
+- Milestones 1–6: ~15–40M tokens processed in total, 85–95% of it cached input.
+- New output: ~0.5–2M tokens.
+- Measure milestone 1 with `/cost` and scale from there.
+
+## Risks
+
+- **Stream-json details change between CLI versions:** tolerant parser, version check, re-record fixtures on each
+  upgrade.
+- **Session JSONL format is internal:** read-only, cached, recovers from parse errors.
+- **Memory with many sessions:** process pool and idle shutdown.
+- **Long chats:** `ListView` recycling, and re-parse only the streaming tail.
+- **"Claude" is Anthropic's trademark:** rename before any public release.
+
+## Open decisions
+
+- Whether to require KF6 or stay pure Qt with fallbacks.
+- Whether WebEngine artifacts are in v1.

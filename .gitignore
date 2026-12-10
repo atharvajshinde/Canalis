@@ -1,0 +1,17 @@
+# scratch, caches, build output (never leave the repo folder)
+/.scratch/
+.cache/
+/build/
+/build-*/
+compile_commands.json
+
+# Qt Creator / editors
+*.user
+*.user.*
+.qtc_clangd/
+.vscode/
+.idea/
+
+# Python (orchestrator tools)
+__pycache__/
+*.py[cod]
