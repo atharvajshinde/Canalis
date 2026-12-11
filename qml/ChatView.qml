@@ -18,7 +18,37 @@ ListView {
     model: chat.messages
     boundsBehavior: Flickable.StopAtBounds
 
-    ScrollBar.vertical: ScrollBar {}
+    ScrollBar.vertical: ScrollBar {
+        id: vbar
+        // Grabbing the bar is the user taking over; letting go at the bottom hands it back.
+        onPressedChanged: view.follow = pressed ? false : view.nearEnd()
+    }
+
+    // Own wheel handling: a fixed step per notch, touchpads scroll by their pixels, and any
+    // upward scroll stops following at once (the Flickable default moved ~12 px a notch,
+    // so streaming output kept pulling the view back before it left the follow zone).
+    readonly property real wheelStep: 90
+
+    function scrollBy(dy) {
+        const top = originY - topMargin
+        const y = Math.max(top, Math.min(contentY + dy, Math.max(top, endY)))
+        if (dy < 0)
+            follow = false
+        contentY = y
+        if (dy > 0 && nearEnd())
+            follow = true
+    }
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        orientation: Qt.Vertical
+        onWheel: event => {
+            const dy = event.pixelDelta.y !== 0 ? -event.pixelDelta.y
+                                                : -event.angleDelta.y / 120 * view.wheelStep
+            view.scrollBy(dy)
+            event.accepted = true
+        }
+    }
 
     delegate: MessageRow {
         width: view.width
@@ -30,6 +60,8 @@ ListView {
     function nearEnd() { return contentY >= endY - 40 }
 
     function scrollToEnd() {
+        if (!follow)
+            return
         autoScrolling = true
         positionViewAtEnd()
         // positionViewAtEnd() leaves out bottomMargin; go all the way down.
@@ -38,9 +70,20 @@ ListView {
         autoScrolling = false
     }
 
+    // Switching chats starts at the newest message.
+    onChatChanged: {
+        follow = true
+        Qt.callLater(scrollToEnd)
+    }
     onContentHeightChanged: if (follow) Qt.callLater(scrollToEnd)
     onCountChanged: if (follow) Qt.callLater(scrollToEnd)
-    onContentYChanged: if (!autoScrolling && (moving || dragging)) follow = nearEnd()
+    property real lastY: 0
+    onContentYChanged: {
+        // Dragging or flicking upwards is the user reading back: stop following.
+        if (!autoScrolling && (moving || dragging || vbar.pressed))
+            follow = contentY < lastY - 0.5 ? false : nearEnd()
+        lastY = contentY
+    }
     onMovementEnded: follow = nearEnd()
 
     Connections {
@@ -68,7 +111,7 @@ ListView {
         }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "The channel is open. Send a message to begin."
+            text: view.chat.loading ? "Loading the conversation…" : "The channel is open. Send a message to begin."
             color: Theme.muted
             font.pixelSize: Theme.fontSize
         }

@@ -396,14 +396,14 @@ Rectangle {
                     placeholderTextColor: Theme.muted
                     color: Theme.text
                     selectionColor: Theme.selection
-                    selectedTextColor: Theme.text
+                    selectedTextColor: Theme.selectedText
                     font.pixelSize: Theme.fontSize - 2
                     background: Rectangle {
                         implicitHeight: 28
                         radius: 4
                         color: Theme.bg
                         border.width: 1
-                        border.color: reason.activeFocus ? Theme.accent : Theme.border
+                        border.color: reason.activeFocus ? Theme.focus : Theme.border
                     }
                     onAccepted: card.chat.deny(card.requestId, reason.text)
                     Keys.onEscapePressed: card.denying = false

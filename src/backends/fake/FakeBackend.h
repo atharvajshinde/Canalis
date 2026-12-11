@@ -8,6 +8,7 @@
 //   plays either way (a fixture recorded with "allow" still shows the allowed run).
 // - In bypassPermissions mode (and acceptEdits, for edit tools) recorded permission requests
 //   are skipped, as the CLI would not ask. Mode changes follow the CLI's rules.
+// - The recorded initialize response (models, slash commands) is reported right after start().
 // - interrupt() skips to the turn's `result` line, keeping any control_cancel_request on the
 //   way, and reports it as error_during_execution, like the real CLI does.
 #pragma once
@@ -29,9 +30,17 @@ public:
 
     void setLineDelayMs(int ms) { m_timer.setInterval(ms); }
     int turnCount() const { return static_cast<int>(m_turns.size()); }
+    // The options of the last start() (for tests).
+    const StartOptions &lastOptions() const { return m_lastOptions; }
+    bool running() const { return m_running; }
+    // The last message sent (for tests), and how many were sent.
+    const UserMessage &lastMessage() const { return m_lastMessage; }
+    int sentCount() const { return m_sentCount; }
+    // The last model asked for with setModel (for tests).
+    QString lastSetModel() const { return m_lastSetModel; }
 
     void start(const StartOptions &options) override;
-    void send(const QString &text) override;
+    void send(const UserMessage &message) override;
     void interrupt() override;
     void respondPermission(const QString &requestId, const PermissionReply &reply) override;
     // The answers given so far, in order (for tests).
@@ -56,6 +65,13 @@ private:
     QString m_waitingPermission;
     QList<PermissionReply> m_replies;
     QString m_mode = QStringLiteral("default");
+    QString m_sessionId; // reported instead of the fixture's, as the CLI would
+    StartOptions m_lastOptions;
+    UserMessage m_lastMessage;
+    int m_sentCount = 0;
+    QString m_lastSetModel;
+    // From the fixtures' recorded initialize response, reported at start like the CLI does.
+    std::optional<BackendCapabilities> m_capabilities;
     bool m_allowBypass = false;
     bool m_interrupted = false;
     bool m_running = false;

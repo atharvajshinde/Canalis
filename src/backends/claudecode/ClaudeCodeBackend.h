@@ -26,7 +26,7 @@ public:
     void setRecordPrefix(const QString &prefix) { m_recordPrefix = prefix; }
 
     void start(const StartOptions &options) override;
-    void send(const QString &text) override;
+    void send(const UserMessage &message) override;
     void interrupt() override;
     void respondPermission(const QString &requestId, const PermissionReply &reply) override;
     void setModel(const QString &model) override;
@@ -35,6 +35,8 @@ public:
 
     // The argument list `start()` uses; public for tests and logs.
     static QStringList buildArguments(const StartOptions &options);
+    // The stream-json `user` line for a message (public for tests).
+    static QJsonObject buildUserMessage(const UserMessage &message);
 
 private:
     void onStdout();
@@ -55,6 +57,7 @@ private:
     std::unique_ptr<QFile> m_recordOut;
     QHash<QString, PermissionRequested> m_pendingPermissions; // requestId -> the request
     QHash<QString, QString> m_pendingControl;              // requestId -> subtype we sent
+    QHash<QString, QString> m_pendingModels;               // set_model requestId -> model asked for
     int m_requestCounter = 0;
     bool m_versionChecked = false;
     bool m_stopping = false;

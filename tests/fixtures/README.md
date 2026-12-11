@@ -48,3 +48,23 @@ Used by: `test_parser` (all), `test_markdown` and `test_chat` / `test_ui` (throu
 (CLI-reported; `j_plan` alone $0.093).
 
 Delete `$S/out.txt` before `c_write_allow`, or the Write may need a Read first.
+
+## History transcripts (`history/`)
+
+Milestone 4. Real session transcripts (`~/.claude/projects/<folder>/<id>.jsonl`) of the sandbox sessions above,
+laid out like the CLI does, for `test_history`, `test_ui` and `app_smoke_history`. Made with:
+
+```
+tools/sanitize_transcripts.py ~/.claude/projects/-home-$USER-Projects-Canalis--scratch-spike-sandbox \
+    tests/fixtures/history 485f05c2-cd4f-45dd-b6a5-78afa51cfc92 9ee43334-a086-4ad8-829d-f9e76930a5d6 \
+    f24574e2-ff63-47c5-8093-822d902fa3ae cec6372d-e6a1-47df-852d-c62a9ced7514 cf9acc5f-9230-4ee8-bd74-effffb74fca1 \
+    c0d7ba94-c29a-426a-a0fb-91046606f388 3abef28b-3fc8-4333-b4dc-5bb6c8cf777a 8d29e98b-7571-4b4b-ae4a-7a4e78d02c9a \
+    7c7fd9c9-66e0-4943-8752-5b3ad314e570 797f0f02-d3b4-4004-85ba-6acec715a880 f587a3f6-ff0e-46d6-8c33-6838ca0df26e
+```
+
+The sanitizer drops request logs and accounting records and keeps only the uuid links of `attachment` records
+(they carry the system prompt and CLAUDE.md files). Sessions: `485f05c2` is `a_text` resumed twice (11 Dec 2026,
+`claude` 2.1.345, one turn through `-p --resume`, one through the spike); `797f0f02` is a new session made with
+`--session-id`, and `f587a3f6` its fork (`--resume --fork-session --session-id`); the rest match `d_interrupt`,
+`f_markdown`, `g_bash`, `g_edit`, `h_agent` (with its `subagents/` folder), `i_deny_reason`, `j_plan`, `k_cancel`.
+The three new recordings cost about $0.017 (CLI-reported).

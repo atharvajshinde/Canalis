@@ -49,6 +49,7 @@ public:
         ChildrenRole,        // subagent activity: [{kind: "tool"|"text", name, summary, status, text}]
         ExpandedRole,
         AlwaysLabelRole,     // words for "Always allow", empty: no such button
+        AttachmentsRole,     // user rows: [{name, kind, size, thumbnail}]
     };
 
     struct Item {
@@ -76,6 +77,7 @@ public:
         QVariantList children;
         bool expanded = false;
         QString alwaysLabel;
+        QVariantList attachments;
     };
 
     // Longest tool output kept per row. Longer output is cut, with a note.
@@ -92,7 +94,7 @@ public:
     int count() const { return static_cast<int>(m_items.size()); }
     const Item &item(int row) const { return m_items.at(static_cast<size_t>(row)); }
 
-    void appendUser(const QString &text);
+    void appendUser(const QString &text, const QVariantList &attachments = {});
     void appendAssistantText(const QString &delta);
     void appendThinking(const QString &delta);
     // A tool call. With a known parentToolUseId it is listed inside that (subagent) card.

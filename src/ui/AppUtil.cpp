@@ -1,10 +1,14 @@
 #include "AppUtil.h"
 
+#include "core/ChatSession.h"
+
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QImage>
+#include <QMimeData>
 #include <QUrl>
 
 namespace canalis::app {
@@ -56,6 +60,24 @@ bool AppUtil::openLink(const QString &link) const
         return false;
     }
     return QDesktopServices::openUrl(url);
+}
+
+bool AppUtil::clipboardHasImage() const
+{
+    const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
+    return mime && mime->hasImage();
+}
+
+QString AppUtil::pasteImage(QObject *chat) const
+{
+    auto *session = qobject_cast<ChatSession *>(chat);
+    if (!session)
+        return QStringLiteral("No chat to attach to.");
+    const QImage image = QGuiApplication::clipboard()->image();
+    if (image.isNull())
+        return QStringLiteral("The clipboard has no picture.");
+    const int n = static_cast<int>(session->pendingAttachments().size()) + 1;
+    return session->attachImage(image, QStringLiteral("Pasted picture %1").arg(n));
 }
 
 } // namespace canalis::app

@@ -1,6 +1,7 @@
 // Normalized events every backend emits. The UI only sees these, never backend JSON.
 #pragma once
 
+#include <QList>
 #include <QMetaType>
 #include <QString>
 #include <QStringList>
@@ -99,6 +100,34 @@ struct TurnFinished {
     int numTurns = 0;
 };
 
+// A model the backend offers (from its startup handshake).
+struct ModelInfo {
+    QString value;         // what to pass to setModel / --model: an alias ("opus") or a full ID
+    QString resolvedModel; // the real model ID it stands for, may be empty
+    QString displayName;   // the backend's own name, e.g. "Opus 5.5"
+    QString description;
+    QStringList effortLevels; // empty: no effort setting
+    bool secondary = false;   // older or less common: listed under "More models"
+};
+
+// A slash command the backend understands ("compact", "review", a skill...). `name` has no "/".
+struct SlashCommand {
+    QString name;
+    QString description;
+    QString argumentHint;
+};
+
+// What the backend offers: models and slash commands. Sent once it has started.
+struct BackendCapabilities {
+    QList<ModelInfo> models;
+    QList<SlashCommand> commands;
+};
+
+// The model was switched (after IAgentBackend::setModel). `model` is what was asked for.
+struct ModelChanged {
+    QString model;
+};
+
 // Something went wrong that the user should see.
 struct Error {
     QString message;
@@ -107,7 +136,7 @@ struct Error {
 
 using AgentEvent = std::variant<SessionStarted, TextDelta, ThinkingDelta, ToolUseStarted, ToolResult,
                                 PermissionRequested, PermissionCancelled, PermissionModeChanged, TurnFinished,
-                                Error>;
+                                Error, BackendCapabilities, ModelChanged>;
 
 // The answer to a PermissionRequested.
 struct PermissionReply {

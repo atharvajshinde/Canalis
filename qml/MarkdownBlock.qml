@@ -33,7 +33,7 @@ Item {
         selectByMouse: true
         color: Theme.text
         selectionColor: Theme.selection
-        selectedTextColor: Theme.text
+        selectedTextColor: Theme.selectedText
         font.pixelSize: Theme.fontSize
         onLinkActivated: link => AppUtil.openLink(link)
 

@@ -1,0 +1,15 @@
+[General]
+ColorScheme=BreezeDark
+
+[Colors:Button]
+ForegroundNegative=1,2,3
+
+[Colors:View]
+BackgroundNormal=20,22,24
+DecorationFocus=104,107,111
+ForegroundNegative=218,68,83
+ForegroundNeutral=246,116,0
+ForegroundPositive=39,174,96
+
+[Colors:Window]
+ForegroundPositive=9,9,9

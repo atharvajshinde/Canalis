@@ -11,7 +11,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick QuickControls2 Sql Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
 find_package(md4c REQUIRED)
@@ -58,6 +58,11 @@ add_library(canalis_core STATIC
     src/core/AgentEvent.h
     src/core/AgentEvent.cpp
     src/core/IAgentBackend.h
+    src/core/Attachment.h
+    src/core/Attachment.cpp
+    src/core/Lore.h
+    src/core/Lore.cpp
+    src/core/History.h
     src/core/LineDiff.h
     src/core/LineDiff.cpp
     src/core/ToolPresentation.h
@@ -68,17 +73,26 @@ add_library(canalis_core STATIC
     src/core/MessageModel.cpp
     src/core/ChatSession.h
     src/core/ChatSession.cpp
+    src/core/HistoryIndex.h
+    src/core/HistoryIndex.cpp
+    src/core/SessionListModel.h
+    src/core/SessionListModel.cpp
+    src/core/SessionManager.h
+    src/core/SessionManager.cpp
     src/backends/claudecode/CliVersion.h
     src/backends/claudecode/CliVersion.cpp
     src/backends/claudecode/StreamJsonParser.h
     src/backends/claudecode/StreamJsonParser.cpp
+    src/backends/claudecode/Transcript.h
+    src/backends/claudecode/Transcript.cpp
     src/backends/claudecode/ClaudeCodeBackend.h
     src/backends/claudecode/ClaudeCodeBackend.cpp
     src/backends/fake/FakeBackend.h
     src/backends/fake/FakeBackend.cpp
 )
 target_include_directories(canalis_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(canalis_core PUBLIC Qt6::Core canalis_markdown)
+# Qt6::Gui for QImage only (attachments): core has no windows or widgets.
+target_link_libraries(canalis_core PUBLIC Qt6::Core Qt6::Gui canalis_markdown PRIVATE Qt6::Sql)
 canalis_warnings(canalis_core)
 
 # Milestone 1 console spike.
@@ -87,10 +101,18 @@ set_target_properties(canalis-spike PROPERTIES MACOSX_BUNDLE OFF WIN32_EXECUTABL
 target_link_libraries(canalis-spike PRIVATE canalis_core)
 canalis_warnings(canalis-spike)
 
+# Dev tool: list and dump session transcripts (checks the reader against real files).
+qt_add_executable(canalis-history src/apps/history/main.cpp)
+set_target_properties(canalis-history PROPERTIES MACOSX_BUNDLE OFF WIN32_EXECUTABLE OFF)
+target_link_libraries(canalis-history PRIVATE canalis_core)
+canalis_warnings(canalis-history)
+
 # QML UI (module "Canalis") as a static library, so tests can load the real QML.
 qt_add_library(canalis_ui STATIC
     src/ui/AppUtil.h
     src/ui/AppUtil.cpp
+    src/ui/DesktopTheme.h
+    src/ui/DesktopTheme.cpp
 )
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(canalis_ui
@@ -110,22 +132,54 @@ qt_add_qml_module(canalis_ui
         qml/DiffView.qml
         qml/OutputView.qml
         qml/ModeSelector.qml
+        qml/Sidebar.qml
+        qml/AttachmentChip.qml
+        qml/ModelSelector.qml
 )
 target_include_directories(canalis_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
                                       PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui) # for the generated type registration
 target_link_libraries(canalis_ui PUBLIC canalis_core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
 canalis_warnings(canalis_ui)
 
+# Desktop integration: tray, notifications, global shortcut, single instance (D-Bus).
+add_library(canalis_platform STATIC
+    src/platform/Notifier.h
+    src/platform/Notifier.cpp
+    src/platform/GlobalShortcut.h
+    src/platform/GlobalShortcut.cpp
+    src/platform/SingleInstance.h
+    src/platform/SingleInstance.cpp
+    src/platform/DesktopIntegration.h
+    src/platform/DesktopIntegration.cpp
+)
+target_include_directories(canalis_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(canalis_platform PUBLIC canalis_core Qt6::Widgets Qt6::DBus Qt6::Quick)
+canalis_warnings(canalis_platform)
+
+# Data built into the app: lore names, icon.
+qt_add_resources(canalis_ui "canalis_data"
+    PREFIX "/canalis"
+    BASE ${CMAKE_CURRENT_SOURCE_DIR}
+    FILES
+        lore/models.json
+        data/icons/dev.canalis.Canalis.svg
+)
+
 # The desktop app.
 option(CANALIS_DEV_FIXTURES "Let --fake find fixtures by name in tests/fixtures (dev builds)" ON)
 qt_add_executable(canalis src/apps/canalis/main.cpp)
 set_target_properties(canalis PROPERTIES MACOSX_BUNDLE OFF WIN32_EXECUTABLE OFF)
-target_link_libraries(canalis PRIVATE canalis_ui canalis_uiplugin)
+target_link_libraries(canalis PRIVATE canalis_ui canalis_uiplugin canalis_platform)
 target_compile_definitions(canalis PRIVATE CANALIS_VERSION="${PROJECT_VERSION}")
 if(CANALIS_DEV_FIXTURES)
     target_compile_definitions(canalis PRIVATE CANALIS_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 endif()
 canalis_warnings(canalis)
+
+include(GNUInstallDirs)
+install(TARGETS canalis RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES data/dev.canalis.Canalis.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/icons/dev.canalis.Canalis.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
 enable_testing()
 add_subdirectory(tests)

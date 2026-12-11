@@ -28,6 +28,10 @@ public:
     Q_INVOKABLE void copy(const QString &text) const;
     // Opens http(s) and mailto links in the default handler. Other schemes are refused.
     Q_INVOKABLE bool openLink(const QString &link) const;
+    // The clipboard holds a picture (a screenshot, an image copied from a browser).
+    Q_INVOKABLE bool clipboardHasImage() const;
+    // Attach the clipboard's picture to `chat` (a ChatSession). Returns an error sentence, or empty.
+    Q_INVOKABLE QString pasteImage(QObject *chat) const;
 };
 
 } // namespace canalis::app

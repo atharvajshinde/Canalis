@@ -1,6 +1,6 @@
 # PLAN: Canalis
 
-Written 10 Dec 2026. Status: milestones 1 (protocol spike) and 2 (MVP chat) done, 10 Dec 2026.
+Written 10 Dec 2026. Status (11 Dec 2026): milestones 1–4 done; milestone 5 done except live checks of --toggle and notifications and the KDE shortcut registration. Next: full Claude Code parity, then UI polish.
 
 ## Name and lore
 
@@ -96,7 +96,7 @@ ClaudeCodeBackend (QProcess + NDJSON) | OpenCodeBackend (later) | AcpBackend (la
 | HTML/artifact preview | QtWebEngine, optional, loaded lazily |
 | Tray / notifications | QSystemTrayIcon (SNI) + org.freedesktop.Notifications |
 | Global hotkey | XDG portal GlobalShortcuts, KGlobalAccel fallback |
-| Theme | follows `QStyleHints::colorScheme()` |
+| Theme | always the desktop colour scheme (KDE: active scheme + kdeglobals status colours, live); `src/ui/DesktopTheme` |
 
 ## Features (Desktop app → here)
 
@@ -130,8 +130,8 @@ qml/  tests/  tests/fixtures/*.ndjson  packaging/
    - record fixtures
 2. **MVP chat:** QML window, one session, streaming markdown, Stop button, `FakeBackend` built on the fixtures.
 3. **Tools and permissions:** tool cards, diff view, permission broker, mode switcher. Done 11 Dec 2026.
-4. **History and projects:** `HistoryIndex`, sidebar, resume, process pool.
-5. **Desktop polish:** attachments, slash commands, model picker, tray, hotkey, notifications, dark mode.
+4. **History and projects:** `HistoryIndex`, sidebar, resume, process pool. Done 11 Dec 2026.
+5. **Desktop polish:** attachments, slash commands, model and effort picker, tray, hotkey, notifications, single instance. Mostly done 11 Dec 2026; dark mode follows the desktop colour scheme.
 6. **MCP and settings pages.**
 7. **Optional:** WebEngine preview; OpenCode or ACP backend.
 8. **Packaging:** AUR PKGBUILD first. Flatpak later (it needs host `claude` and arbitrary folder access).
@@ -165,6 +165,17 @@ qml/  tests/  tests/fixtures/*.ndjson  packaging/
   flag only after the user confirms a warning, by restarting the session with `--resume`. Not possible mid-turn.
 - Diffs: unified only, computed from the Edit/MultiEdit/Write input (the file on disk is not read). Side by side
   is deferred: tool inputs are snippets, where unified reads better.
+
+- History (milestone 4): the CLI's transcripts are read-only (`docs/history.md`). Summaries are cached in SQLite
+  at `~/.local/share/canalis/history.sqlite`, with FTS5 search over titles, prompts and replies. The same file
+  keeps app-side renames, the one thing in it that is not a cache. "Delete" moves the transcript (and its
+  subagent folder) to the desktop trash after a confirmation, so it can be restored.
+- Chats start their `claude` process on the first message, not when opened. New chats and forks get their ID up
+  front (`--session-id`), so the sidebar can track them before the CLI writes anything.
+- Process pool: at most 4 processes (`--max-live`), idle ones close after 15 minutes (`--idle-minutes`). Past the
+  limit, the least recently used idle chat closes; a busy chat or one waiting for a permission answer never does.
+  The next message resumes it with `--resume`. Both numbers move to the settings page in milestone 6.
+- Subagent calls in past chats come from `<session>/subagents/` and are nested in their Agent card, as live.
 
 ## Open decisions
 

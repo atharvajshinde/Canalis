@@ -28,7 +28,7 @@ struct Harness {
             files << fixture(n);
         backend = new fake::FakeBackend(files);
         backend->setLineDelayMs(delayMs);
-        session = std::make_unique<ChatSession>(backend, StartOptions{u"/work"_s, {}, {}, mode});
+        session = std::make_unique<ChatSession>(backend, StartOptions{.cwd = u"/work"_s, .permissionMode = mode});
         tester = std::make_unique<QAbstractItemModelTester>(&session->messageModel(),
                                                             QAbstractItemModelTester::FailureReportingMode::QtTest);
         session->start();
@@ -85,7 +85,7 @@ struct Harness {
 class StubBackend final : public IAgentBackend {
 public:
     void start(const StartOptions &) override {}
-    void send(const QString &) override {}
+    void send(const UserMessage &) override {}
     void interrupt() override {}
     void respondPermission(const QString &requestId, const PermissionReply &reply) override
     {

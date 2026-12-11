@@ -37,7 +37,7 @@ Rectangle {
             selectByMouse: true
             color: outputView.error ? Theme.danger : Theme.text
             selectionColor: Theme.selection
-            selectedTextColor: Theme.text
+            selectedTextColor: Theme.selectedText
             font.family: AppUtil.fixedFont
             font.pixelSize: Theme.codeFontSize - 1
             // Read output is "N<tab>line"; 4 columns keeps it compact.

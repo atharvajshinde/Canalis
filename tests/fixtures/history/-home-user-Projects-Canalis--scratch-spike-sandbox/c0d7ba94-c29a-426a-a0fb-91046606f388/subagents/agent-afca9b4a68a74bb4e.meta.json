@@ -1,0 +1,1 @@
+{"agentType": "general-purpose", "isBuiltIn": true, "description": "Count .txt files in folder", "toolUseId": "toolu_01TgS2wfwqnv3WiTL4nsQxfK", "spawnDepth": 1, "requestShape": "foreground", "requestNonInteractive": true, "model": "claude-haiku-5-5", "modelNotNamed": true, "pickedEffortModel": "claude-haiku-5-5", "finished": true}

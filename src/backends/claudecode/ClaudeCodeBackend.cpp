@@ -47,12 +47,20 @@ QStringList ClaudeCodeBackend::buildArguments(const StartOptions &options)
                      QStringLiteral("--include-partial-messages"),
                      // Permission prompts come to us as can_use_tool control requests.
                      QStringLiteral("--permission-prompt-tool"), QStringLiteral("stdio")};
-    if (!options.resumeSessionId.isEmpty())
+    if (!options.resumeSessionId.isEmpty()) {
         args << QStringLiteral("--resume") << options.resumeSessionId;
+        if (options.forkSession)
+            args << QStringLiteral("--fork-session");
+    }
+    // The CLI accepts a chosen ID for new sessions and forks (not for a plain resume).
+    if (!options.sessionId.isEmpty() && (options.resumeSessionId.isEmpty() || options.forkSession))
+        args << QStringLiteral("--session-id") << options.sessionId;
     if (!options.model.isEmpty())
         args << QStringLiteral("--model") << options.model;
     if (!options.permissionMode.isEmpty())
         args << QStringLiteral("--permission-mode") << options.permissionMode;
+    if (!options.effort.isEmpty())
+        args << QStringLiteral("--effort") << options.effort;
     // Makes bypassPermissions available to set_permission_mode; it does not turn it on.
     if (options.allowBypass)
         args << QStringLiteral("--allow-dangerously-skip-permissions");
@@ -87,15 +95,46 @@ void ClaudeCodeBackend::start(const StartOptions &options)
                                    {QStringLiteral("hooks"), QJsonValue::Null}});
 }
 
-void ClaudeCodeBackend::send(const QString &text)
+QJsonObject ClaudeCodeBackend::buildUserMessage(const UserMessage &message)
 {
-    writeMessage(QJsonObject{
+    QJsonValue content = message.text;
+    if (!message.attachments.isEmpty()) {
+        // Pictures and documents first, then text files, then what the user typed.
+        QJsonArray blocks;
+        for (const Attachment &a : message.attachments) {
+            if (a.kind == Attachment::Kind::Text)
+                continue;
+            blocks.append(QJsonObject{
+                {QStringLiteral("type"),
+                 a.kind == Attachment::Kind::Image ? QStringLiteral("image") : QStringLiteral("document")},
+                {QStringLiteral("source"),
+                 QJsonObject{{QStringLiteral("type"), QStringLiteral("base64")},
+                             {QStringLiteral("media_type"), a.mediaType},
+                             {QStringLiteral("data"), QString::fromLatin1(a.data.toBase64())}}},
+            });
+        }
+        for (const Attachment &a : message.attachments) {
+            if (a.kind == Attachment::Kind::Text)
+                blocks.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("text")},
+                                          {QStringLiteral("text"), attachments::wrapText(a)}});
+        }
+        if (!message.text.isEmpty())
+            blocks.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("text")},
+                                      {QStringLiteral("text"), message.text}});
+        content = blocks;
+    }
+    return QJsonObject{
         {QStringLiteral("type"), QStringLiteral("user")},
         {QStringLiteral("message"),
-         QJsonObject{{QStringLiteral("role"), QStringLiteral("user")}, {QStringLiteral("content"), text}}},
+         QJsonObject{{QStringLiteral("role"), QStringLiteral("user")}, {QStringLiteral("content"), content}}},
         {QStringLiteral("parent_tool_use_id"), QJsonValue::Null},
         {QStringLiteral("session_id"), QStringLiteral("default")},
-    });
+    };
+}
+
+void ClaudeCodeBackend::send(const UserMessage &message)
+{
+    writeMessage(buildUserMessage(message));
 }
 
 void ClaudeCodeBackend::interrupt()
@@ -135,9 +174,10 @@ void ClaudeCodeBackend::respondPermission(const QString &requestId, const Permis
 
 void ClaudeCodeBackend::setModel(const QString &model)
 {
-    sendControlRequest(QJsonObject{{QStringLiteral("subtype"), QStringLiteral("set_model")},
+    const QString id = sendControlRequest(QJsonObject{{QStringLiteral("subtype"), QStringLiteral("set_model")},
                                    {QStringLiteral("model"), model.isEmpty() ? QJsonValue(QJsonValue::Null)
                                                                               : QJsonValue(model)}});
+    m_pendingModels.insert(id, model);
 }
 
 void ClaudeCodeBackend::setPermissionMode(const QString &mode)
@@ -220,6 +260,9 @@ void ClaudeCodeBackend::handleLine(QByteArrayView line)
     if (parsed.controlResponse) {
         const ControlResponse &r = *parsed.controlResponse;
         const QString subtype = m_pendingControl.take(r.requestId);
+        const QString askedModel = m_pendingModels.take(r.requestId);
+        if (r.ok && subtype == QLatin1String("set_model"))
+            emit agentEvent(ModelChanged{askedModel});
         if (!r.ok) {
             emit agentEvent(Error{QStringLiteral("%1 failed: %2").arg(subtype.isEmpty() ? r.requestId : subtype, r.error),
                              subtype == QLatin1String("initialize")});
@@ -287,6 +330,7 @@ void ClaudeCodeBackend::onFinished(int exitCode, QProcess::ExitStatus status)
     if (m_recordOut)
         m_recordOut->close();
     m_pendingControl.clear();
+    m_pendingModels.clear();
     m_pendingPermissions.clear();
 
     const bool crashed = status == QProcess::CrashExit;

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Canalis: a signal crossing the channel from sender (left bar) to receiver (right bar). -->
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#1f6f8b"/>
+  <path d="M13 21v22M51 21v22" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M21 32C23.5 24 26.5 24 29 32S34.5 40 37 32S40.5 26 43 32" fill="none" stroke="#ffffff"
+        stroke-width="3.5" stroke-linecap="round"/>
+</svg>

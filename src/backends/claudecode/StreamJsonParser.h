@@ -45,10 +45,15 @@ public:
     explicit StreamJsonParser(bool partialMessages = true) : m_partial(partialMessages) {}
 
     ParsedLine parseLine(QByteArrayView line);
+    // The same, for a message that is already parsed (session transcripts use the same shapes).
+    ParsedLine parseObject(const QJsonObject &msg);
 
     // Plain words for a can_use_tool `permission_suggestions` list, e.g. "Allow all edits this session".
     // Empty if the list is empty or has nothing we can describe.
     static QString describeSuggestions(const QJsonArray &suggestions);
+
+    // Models and slash commands from an initialize response body; nullopt if it has neither.
+    static std::optional<BackendCapabilities> parseCapabilities(const QJsonObject &body);
 
     // Number of lines skipped because their type was unknown or they were malformed.
     int skippedLines() const { return m_skipped; }

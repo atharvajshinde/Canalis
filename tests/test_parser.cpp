@@ -38,7 +38,8 @@ QList<QByteArray> readLines(const QString &path)
 QString kindOf(const AgentEvent &ev)
 {
     static const char *const names[] = {"session",    "text",        "thinking", "tool_use", "tool_result",
-                                        "permission", "perm_cancel", "mode",     "done",     "error"};
+                                        "permission", "perm_cancel", "mode",     "done",     "error",
+                                        "capabilities", "model"};
     static_assert(std::size(names) == std::variant_size_v<AgentEvent>);
     return QLatin1String(names[ev.index()]);
 }
@@ -123,30 +124,30 @@ private slots:
         QTest::addColumn<QString>("expectedText");
         QTest::addColumn<QString>("expectedSubtype");
 
-        QTest::newRow("a_text") << "a_text" << "session text done" << "hello channel" << "success";
+        QTest::newRow("a_text") << "a_text" << "capabilities session text done" << "hello channel" << "success";
         // The model called Read twice; its thinking was hidden (empty deltas, dropped).
-        QTest::newRow("b_read") << "b_read" << "session tool_use tool_result tool_use tool_result text done" << "42"
+        QTest::newRow("b_read") << "b_read" << "capabilities session tool_use tool_result tool_use tool_result text done" << "42"
                                 << "success";
-        QTest::newRow("c_write_allow") << "c_write_allow" << "session tool_use permission tool_result text done"
+        QTest::newRow("c_write_allow") << "c_write_allow" << "capabilities session tool_use permission tool_result text done"
                                        << QString() << "success";
-        QTest::newRow("c_write_deny") << "c_write_deny" << "session tool_use permission tool_result text done"
+        QTest::newRow("c_write_deny") << "c_write_deny" << "capabilities session tool_use permission tool_result text done"
                                       << "denied." << "success";
-        QTest::newRow("d_interrupt") << "d_interrupt" << "session text done" << QString()
+        QTest::newRow("d_interrupt") << "d_interrupt" << "capabilities session text done" << QString()
                                      << "error_during_execution";
-        QTest::newRow("e_resume") << "e_resume" << "session text done" << "hello channel" << "success";
+        QTest::newRow("e_resume") << "e_resume" << "capabilities session text done" << "hello channel" << "success";
         // Milestone 3. g_bash: "always allow" applied the CLI's suggestions, which switched the mode.
         QTest::newRow("g_bash") << "g_bash"
-                                << "session tool_use tool_result permission mode tool_result text done" << QString()
+                                << "capabilities session tool_use tool_result permission mode tool_result text done" << QString()
                                 << "success";
         QTest::newRow("g_edit") << "g_edit"
-                                << "session tool_use tool_result tool_use permission tool_result text done"
+                                << "capabilities session tool_use tool_result tool_use permission tool_result text done"
                                 << QString() << "success";
         // The subagent's Bash call comes between the Agent call and its result.
-        QTest::newRow("h_agent") << "h_agent" << "session tool_use tool_result text done" << "3" << "success";
-        QTest::newRow("i_deny_reason") << "i_deny_reason" << "session tool_use permission tool_result text done"
+        QTest::newRow("h_agent") << "h_agent" << "capabilities session tool_use tool_result text done" << "3" << "success";
+        QTest::newRow("i_deny_reason") << "i_deny_reason" << "capabilities session tool_use permission tool_result text done"
                                        << QString() << "success";
         // An interrupt while the prompt was open: the CLI withdrew it.
-        QTest::newRow("k_cancel") << "k_cancel" << "session tool_use permission perm_cancel tool_result done"
+        QTest::newRow("k_cancel") << "k_cancel" << "capabilities session tool_use permission perm_cancel tool_result done"
                                   << QString() << "error_during_execution";
     }
 
@@ -610,7 +611,7 @@ private slots:
 
         // Same events as the pure parser gives for this fixture.
         // Plus the starting mode, which the backend reads from the initialize response.
-        QCOMPARE(signature(events), QStringLiteral("mode session tool_use permission tool_result text done"));
+        QCOMPARE(signature(events), QStringLiteral("mode capabilities session tool_use permission tool_result text done"));
         QCOMPARE(events.size(), replay(QStringLiteral("c_write_allow")).events.size() + 1);
         QCOMPARE(std::get<PermissionModeChanged>(events.front()).mode, QStringLiteral("default"));
 

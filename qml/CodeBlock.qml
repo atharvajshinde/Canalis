@@ -93,7 +93,7 @@ Rectangle {
             selectByMouse: true
             color: Theme.text
             selectionColor: Theme.selection
-            selectedTextColor: Theme.text
+            selectedTextColor: Theme.selectedText
             font.family: AppUtil.fixedFont
             font.pixelSize: Theme.codeFontSize
         }

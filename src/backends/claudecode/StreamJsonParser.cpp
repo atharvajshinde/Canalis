@@ -69,7 +69,12 @@ ParsedLine StreamJsonParser::parseLine(QByteArrayView line)
         return out;
     }
 
-    const QJsonObject msg = doc.object();
+    return parseObject(doc.object());
+}
+
+ParsedLine StreamJsonParser::parseObject(const QJsonObject &msg)
+{
+    ParsedLine out;
     const QString type = msg.value(QLatin1String("type")).toString();
 
     if (type == QLatin1String("system"))
@@ -318,7 +323,51 @@ void StreamJsonParser::parseControlResponse(const QJsonObject &msg, ParsedLine &
     const QString version = r.body.value(QLatin1String("claude_code_version")).toString();
     if (!version.isEmpty())
         out.cliVersion = version;
+    if (r.ok) {
+        if (auto caps = parseCapabilities(r.body))
+            out.events.emplace_back(std::move(*caps));
+    }
     out.controlResponse = std::move(r);
+}
+
+std::optional<BackendCapabilities> StreamJsonParser::parseCapabilities(const QJsonObject &body)
+{
+    const QJsonValue models = body.value(QLatin1String("models"));
+    const QJsonValue commands = body.value(QLatin1String("commands"));
+    if (!models.isArray() && !commands.isArray())
+        return std::nullopt;
+    BackendCapabilities caps;
+    for (const QJsonValue &v : models.toArray()) {
+        const QJsonObject o = v.toObject();
+        ModelInfo m;
+        m.value = o.value(QLatin1String("value")).toString();
+        if (m.value.isEmpty())
+            continue;
+        m.resolvedModel = o.value(QLatin1String("resolvedModel")).toString();
+        m.displayName = o.value(QLatin1String("displayName")).toString();
+        if (m.displayName.isEmpty())
+            m.displayName = m.value;
+        m.description = o.value(QLatin1String("description")).toString();
+        if (o.value(QLatin1String("supportsEffort")).toBool()) {
+            for (const QJsonValue &e : o.value(QLatin1String("supportedEffortLevels")).toArray())
+                m.effortLevels << e.toString();
+        }
+        m.secondary = o.value(QLatin1String("overflow")).toBool();
+        caps.models << m;
+    }
+    for (const QJsonValue &v : commands.toArray()) {
+        const QJsonObject o = v.toObject();
+        SlashCommand c;
+        c.name = o.value(QLatin1String("name")).toString();
+        // Internal entries the CLI lists but does not mean for people.
+        if (c.name.isEmpty() || c.name.startsWith(QLatin1String("__")))
+            continue;
+        c.description = o.value(QLatin1String("description")).toString();
+        // "(project)", "(user)": where it comes from; keep it, it helps tell commands apart.
+        c.argumentHint = o.value(QLatin1String("argumentHint")).toString();
+        caps.commands << c;
+    }
+    return caps;
 }
 
 } // namespace canalis::claudecode

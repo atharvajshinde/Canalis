@@ -62,6 +62,11 @@ struct Describer {
     {
         return QStringLiteral("[error%1] ").arg(e.fatal ? QStringLiteral(" fatal") : QString()) + oneLine(e.message);
     }
+    QString operator()(const BackendCapabilities &e) const
+    {
+        return QStringLiteral("[capabilities models=%1 commands=%2]").arg(e.models.size()).arg(e.commands.size());
+    }
+    QString operator()(const ModelChanged &e) const { return QStringLiteral("[model] ") + e.model; }
 };
 
 } // namespace

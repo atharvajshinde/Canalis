@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Canalis
+GenericName=Agent chat
+Comment=A desktop channel to Claude Code
+Exec=canalis %U
+Icon=dev.canalis.Canalis
+Terminal=false
+Categories=Development;Utility;
+Keywords=chat;agent;assistant;code;
+StartupWMClass=canalis
+SingleMainWindow=true
+Actions=new-chat;toggle;
+
+[Desktop Action new-chat]
+Name=New chat
+Exec=canalis --new-chat
+
+[Desktop Action toggle]
+Name=Show or hide
+Exec=canalis --toggle

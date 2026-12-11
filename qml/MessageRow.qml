@@ -30,6 +30,7 @@ Item {
     required property var steps
     required property bool expanded
     required property string alwaysLabel
+    required property var attachments
 
     property var chat: null
     readonly property int columnWidth: Math.min(width - 48, Theme.contentWidth)
@@ -58,11 +59,33 @@ Item {
         id: userComponent
 
         Item {
-            implicitHeight: bubble.height
+            implicitHeight: (files.visible ? files.height + 6 : 0) + (bubble.visible ? bubble.height : 0)
+
+            // What was attached, right-aligned above the text.
+            Flow {
+                id: files
+                objectName: "sentAttachments"
+                anchors.right: parent.right
+                width: parent.width * 0.8
+                visible: row.attachments && row.attachments.length > 0
+                layoutDirection: Qt.RightToLeft
+                spacing: 6
+
+                Repeater {
+                    // Right to left reverses the order; reverse it back.
+                    model: row.attachments ? row.attachments.slice().reverse() : []
+                    delegate: AttachmentChip {
+                        required property var modelData
+                        attachment: modelData
+                    }
+                }
+            }
 
             Rectangle {
                 id: bubble
                 anchors.right: parent.right
+                y: files.visible ? files.height + 6 : 0
+                visible: row.text.length > 0
                 width: Math.min(parent.width * 0.8, userText.implicitWidth + 28)
                 height: userText.implicitHeight + 20
                 radius: Theme.radius
@@ -80,7 +103,7 @@ Item {
                     selectByMouse: true
                     color: Theme.text
                     selectionColor: Theme.selection
-                    selectedTextColor: Theme.text
+                    selectedTextColor: Theme.selectedText
                     font.pixelSize: Theme.fontSize
                 }
             }
@@ -130,6 +153,7 @@ Item {
                 selectByMouse: true
                 color: Theme.muted
                 selectionColor: Theme.selection
+                selectedTextColor: Theme.selectedText
                 font.pixelSize: Theme.smallFontSize + 1
                 font.italic: true
             }
@@ -187,6 +211,7 @@ Item {
                 selectByMouse: true
                 color: Theme.danger
                 selectionColor: Theme.selection
+                selectedTextColor: Theme.selectedText
                 font.pixelSize: Theme.fontSize - 1
             }
         }

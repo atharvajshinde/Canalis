@@ -1,0 +1,13 @@
+{
+    "about": "In-world names for models, keyed by the real model ID. An ID not listed here shows its real name. The real ID is still used for --model, logs and errors. Theme: Shannon's channel. Capacity is the limit of what a channel can carry, entropy the information in a message, a signal what crosses the channel, a bit its smallest unit.",
+    "models": {
+        "claude-fable-5-2": "Capacity 5.2",
+        "claude-fable-5-1": "Capacity 5.1",
+        "claude-opus-5-5": "Entropy 5.5",
+        "claude-opus-5": "Entropy 5",
+        "claude-sonnet-5-5": "Signal 5.5",
+        "claude-sonnet-5": "Signal 5",
+        "claude-haiku-5-5": "Bit 5.5",
+        "claude-haiku-4-5-20251001": "Bit 4.5"
+    }
+}

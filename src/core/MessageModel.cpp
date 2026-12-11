@@ -121,6 +121,8 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
         return it.expanded;
     case AlwaysLabelRole:
         return it.alwaysLabel;
+    case AttachmentsRole:
+        return it.attachments;
     default:
         return {};
     }
@@ -149,7 +151,8 @@ QHash<int, QByteArray> MessageModel::roleNames() const
             {LongTextRole, "longText"},
             {ChildrenRole, "steps"},
             {ExpandedRole, "expanded"},
-            {AlwaysLabelRole, "alwaysLabel"}};
+            {AlwaysLabelRole, "alwaysLabel"},
+            {AttachmentsRole, "attachments"}};
 }
 
 void MessageModel::append(Item item)
@@ -217,12 +220,13 @@ void MessageModel::attachPlanBlocks(Item &it)
     it.blocks->setMarkdown(it.longText);
 }
 
-void MessageModel::appendUser(const QString &text)
+void MessageModel::appendUser(const QString &text, const QVariantList &attachments)
 {
     closeStreaming();
     Item it;
     it.kind = Kind::User;
     it.text = text;
+    it.attachments = attachments;
     append(std::move(it));
 }
 
