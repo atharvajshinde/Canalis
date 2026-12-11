@@ -1,0 +1,2 @@
+{"request":{"hooks":null,"subtype":"initialize"},"request_id":"canalis_1","type":"control_request"}
+{"message":{"content":"What exact phrase did you reply with last time? Reply with only that phrase.","role":"user"},"parent_tool_use_id":null,"session_id":"default","type":"user"}

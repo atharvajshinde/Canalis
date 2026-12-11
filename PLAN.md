@@ -1,6 +1,6 @@
 # PLAN: Canalis
 
-Written 10 Dec 2026. Status: plan only, nothing built.
+Written 10 Dec 2026. Status: milestones 1 (protocol spike) and 2 (MVP chat) done, 10 Dec 2026.
 
 ## Name and lore
 
@@ -129,7 +129,7 @@ qml/  tests/  tests/fixtures/*.ndjson  packaging/
    - answer one permission request, interrupt
    - record fixtures
 2. **MVP chat:** QML window, one session, streaming markdown, Stop button, `FakeBackend` built on the fixtures.
-3. **Tools and permissions:** tool cards, diff view, permission broker, mode switcher.
+3. **Tools and permissions:** tool cards, diff view, permission broker, mode switcher. Done 11 Dec 2026.
 4. **History and projects:** `HistoryIndex`, sidebar, resume, process pool.
 5. **Desktop polish:** attachments, slash commands, model picker, tray, hotkey, notifications, dark mode.
 6. **MCP and settings pages.**
@@ -152,7 +152,20 @@ qml/  tests/  tests/fixtures/*.ndjson  packaging/
 - **Trademarks:** keep the no-affiliation rules in "Name and lore". Check Anthropic's brand guidelines before any
   public release.
 
+## Decisions made
+
+- md4c: system package (`md4c` on Arch, `libmd4c-dev` on Debian), not vendored. It is small and widely packaged.
+- KF6: optional. KSyntaxHighlighting is used when found (`CANALIS_HIGHLIGHTING=ON`, the default); without it, code
+  blocks are plain text. Nothing else needs KF6.
+
+- Permissions (milestone 3): a prompt sits on its tool card, not in a dialog. "Always allow" hands the CLI's own
+  `permission_suggestions` back as `updatedPermissions`, and the card lists everything that will do. When the CLI
+  offers none, the app keeps a rule for that tool until the session ends; never for Bash or plan approval.
+- Bypass mode: the CLI only accepts it if launched with `--allow-dangerously-skip-permissions`. Canalis adds that
+  flag only after the user confirms a warning, by restarting the session with `--resume`. Not possible mid-turn.
+- Diffs: unified only, computed from the Edit/MultiEdit/Write input (the file on disk is not read). Side by side
+  is deferred: tool inputs are snippets, where unified reads better.
+
 ## Open decisions
 
-- Whether to require KF6 or stay pure Qt with fallbacks.
 - Whether WebEngine artifacts are in v1.

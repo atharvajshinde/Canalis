@@ -1,0 +1,3 @@
+{"request":{"hooks":null,"subtype":"initialize"},"request_id":"canalis_1","type":"control_request"}
+{"message":{"content":"Use the Write tool to create out3.txt containing exactly: ok. Then reply done.","role":"user"},"parent_tool_use_id":null,"session_id":"default","type":"user"}
+{"request":{"subtype":"interrupt"},"request_id":"canalis_2","type":"control_request"}

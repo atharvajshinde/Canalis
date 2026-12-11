@@ -1,0 +1,3 @@
+{"request":{"hooks":null,"subtype":"initialize"},"request_id":"canalis_1","type":"control_request"}
+{"message":{"content":"Use the Write tool to create out2.txt containing exactly: ok. If it is denied, reply: denied.","role":"user"},"parent_tool_use_id":null,"session_id":"default","type":"user"}
+{"response":{"request_id":"6588d0c4-b5db-4be7-bad5-7f0430bce047","response":{"behavior":"deny","message":"The user denied this tool call."},"subtype":"success"},"type":"control_response"}

@@ -1,0 +1,2 @@
+{"request":{"hooks":null,"subtype":"initialize"},"request_id":"canalis_1","type":"control_request"}
+{"message":{"content":"Reply with a short markdown sample and no other text: a level-2 heading, a paragraph with bold, italic, inline code and a link to https://example.com, a bullet list with one nested item, a numbered list, a 3-column table with 2 rows, a blockquote, and a fenced python code block of about 8 lines.","role":"user"},"parent_tool_use_id":null,"session_id":"default","type":"user"}
